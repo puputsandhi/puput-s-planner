@@ -1,0 +1,603 @@
+/* ==========================================================================
+   My Daily, Weekly & Monthly Planner - iOS 16 Safari Compatible Stylesheet
+   ========================================================================== */
+
+:root {
+  --bg: #f8f3e9;
+  --card: #fffdf8;
+  --ink: #35373a;
+  --mute: #74736d;
+  --line: #e8dfcd;
+  --sage: #5f7f62;
+  --on: #ffffff;
+  --warn-bg: #fff5e0;
+  --warn-line: #e4c686;
+  --err-bg: #fdecec;
+  --err-line: #e5b3b3;
+  --err-ink: #8a2c2c;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1f201d;
+    --card: #292a26;
+    --ink: #ece8de;
+    --mute: #aaa79d;
+    --line: #41423b;
+    --sage: #9dbb9c;
+    --on: #1f201d;
+    --warn-bg: #332c1d;
+    --warn-line: #6b582c;
+    --err-bg: #3b2323;
+    --err-line: #734242;
+    --err-ink: #f3b5b5;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #1f201d;
+  --card: #292a26;
+  --ink: #ece8de;
+  --mute: #aaa79d;
+  --line: #41423b;
+  --sage: #9dbb9c;
+  --on: #1f201d;
+  --warn-bg: #332c1d;
+  --warn-line: #6b582c;
+  --err-bg: #3b2323;
+  --err-line: #734242;
+  --err-ink: #f3b5b5;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  line-height: 1.45;
+  margin: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--bg);
+  z-index: 20;
+  pointer-events: none;
+}
+
+h1, h2 {
+  font-family: 'Fraunces', Georgia, serif;
+  font-weight: 600;
+  margin: 0;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+input,
+select {
+  font: inherit;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 11px;
+  min-width: 0;
+  min-height: 42px;
+  font-size: 16px; /* Mencegah auto-zoom di Safari iOS */
+}
+
+input[type="date"],
+input[type="time"] {
+  line-height: 1.2;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+
+/* Layout */
+.app-shell {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 0 16px 48px 16px;
+}
+
+.app-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 0 10px 0;
+}
+
+.app-title {
+  font-size: 1.55rem;
+  line-height: 1.2;
+}
+
+@media (min-width: 640px) {
+  .app-title {
+    font-size: 1.85rem;
+  }
+}
+
+.sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 0.75rem;
+  color: var(--mute);
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.sync-dot.ok { background: #5f9e65; }
+.sync-dot.busy { background: #d6a94f; }
+.sync-dot.err { background: #c95858; }
+
+.sticky-tabs {
+  position: -webkit-sticky;
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 10;
+  background: var(--bg);
+  padding: 8px 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stack-md {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+/* Buttons */
+.btn {
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 0.875rem;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-primary {
+  border-radius: 12px;
+  padding: 9px 16px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  background: var(--sage);
+  color: var(--on);
+  border: 1px solid var(--sage);
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-sm {
+  font-size: 0.75rem;
+  padding: 6px 8px;
+  min-height: 34px;
+}
+
+.btn-edit {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--sage);
+  padding: 8px;
+}
+
+.btn-mute {
+  font-size: 0.75rem;
+  color: var(--mute);
+  padding: 8px;
+}
+
+.btn-link {
+  font-size: 0.875rem;
+  text-decoration: underline;
+  color: var(--ink);
+  text-align: left;
+  padding: 4px 0;
+}
+
+/* Cards & Notices */
+.card {
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  padding: 16px;
+}
+
+.card-title {
+  font-size: 1.125rem;
+  margin-bottom: 10px;
+}
+
+.notice {
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 0.875rem;
+  border: 1px solid var(--warn-line);
+  background: var(--warn-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notice-err {
+  border-color: var(--err-line);
+  background: var(--err-bg);
+  color: var(--err-ink);
+}
+
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Date header */
+.date-title {
+  font-size: 1.25rem;
+}
+
+.mute-text {
+  color: var(--mute);
+}
+
+.text-sm {
+  font-size: 0.875rem;
+}
+
+.text-xs {
+  font-size: 0.75rem;
+}
+
+.date-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Forms */
+.task-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px dashed var(--line);
+  background: transparent;
+}
+
+.task-form .input-full {
+  flex: 1 0 100%;
+}
+
+.task-form .input-flex {
+  flex: 1 1 140px;
+}
+
+.task-form .input-date-num {
+  width: 80px;
+}
+
+.time-picker-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 260px;
+  min-width: 256px;
+  max-width: 100%;
+}
+
+.time-picker-group .time-hour {
+  flex: 1 1 110px;
+  min-width: 104px;
+}
+
+.time-picker-group .time-min {
+  width: 66px;
+  flex-shrink: 0;
+}
+
+.time-picker-group .time-period {
+  width: 72px;
+  flex-shrink: 0;
+}
+
+select:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+.label-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+/* Lists & Items */
+.task-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.task-checkbox {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  accent-color: var(--sage);
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.task-time {
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.task-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.task-done {
+  text-decoration: line-through;
+  color: var(--mute);
+}
+
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.tag-pill {
+  font-size: 0.75rem;
+  border-radius: 999px;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  color: var(--mute);
+}
+
+.cat-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.cat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--mute);
+}
+
+.empty-text {
+  font-size: 0.875rem;
+  color: var(--mute);
+  padding: 4px 0;
+  margin: 0;
+}
+
+/* Calendar Grid (Monthly & Neton) */
+.cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+
+.cal-weekday {
+  font-size: 0.75rem;
+  color: var(--mute);
+  padding-bottom: 4px;
+}
+
+.cal-cell {
+  border-radius: 10px;
+  padding: 5px 2px;
+  min-height: 56px;
+  border: 1px solid var(--line);
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cal-cell.is-picked {
+  border: 2px solid var(--sage);
+}
+
+.cal-day-num {
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+
+.cal-day-num.is-today {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.cal-pasaran {
+  font-size: 10px;
+  line-height: 1.1;
+  color: var(--mute);
+}
+
+.cal-dots {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  height: 7px;
+  align-items: center;
+}
+
+.cal-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.picked-title {
+  font-size: 1.05rem;
+  margin-top: 16px;
+  margin-bottom: 8px;
+}
+
+.neton-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 10px 0;
+}
+
+.neton-list {
+  margin-bottom: 10px;
+}
+
+.mt-3 {
+  margin-top: 12px;
+}
+
+/* Target & To-Do Bulanan + Blok Collapsible Daily */
+.section-heading {
+  font-size: 1.15rem;
+  margin-top: 4px;
+  padding-top: 6px;
+  color: var(--ink);
+}
+
+.goal-month-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.goal-month-heading {
+  font-size: 0.95rem;
+  margin: 0 0 8px 0;
+}
+
+.goal-list {
+  margin-bottom: 4px;
+}
+
+.collapse-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 2px 0;
+}
+
+.collapse-chevron {
+  font-family: inherit;
+  font-size: 1.1rem;
+  color: var(--mute);
+  flex-shrink: 0;
+}
+
+.collapse-body {
+  margin-top: 10px;
+}

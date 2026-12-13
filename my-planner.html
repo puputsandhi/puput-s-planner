@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>My Daily, Weekly & Monthly Planner</title>
+<meta name="claude:search" content="A daily, weekly and monthly planner in Indonesian. Add and tick off tasks, set weekly and monthly routines that fill each day automatically, and mark dates on a calendar with Javanese pasaran days. Warm cream and sage design.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<style>
+:root{--bg:#f8f3e9;--card:#fffdf8;--ink:#35373a;--mute:#74736d;--line:#e8dfcd;--sage:#5f7f62;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f201d;--card:#292a26;--ink:#ece8de;--mute:#aaa79d;--line:#41423b;--sage:#9dbb9c;--on:#1f201d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1f201d;--card:#292a26;--ink:#ece8de;--mute:#aaa79d;--line:#41423b;--sage:#9dbb9c;--on:#1f201d;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font-family:'Nunito Sans',system-ui,sans-serif;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:20}
+h1,h2{font-family:Fraunces,Georgia,serif}
+input,select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:0;font-size:16px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {useState,useEffect}=React, h=htm.bind(React.createElement);
+const CAT={Puput:'#86a886',Rumah:'#d6a94f','Mas Sandhi':'#4d5f83',Adam:'#85b9dc',Hanum:'#dc92a4'};
+const DAYS=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'], ORDER=[1,2,3,4,5,6,0];
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=s=>new Date(s+'T12:00:00');
+const shift=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const fmt=(s,o={weekday:'long',day:'numeric',month:'long',year:'numeric'})=>parse(s).toLocaleDateString('id-ID',o);
+/* 17 Agustus 1945 = Jumat Legi */
+const pasaran=s=>['Legi','Pahing','Pon','Wage','Kliwon'][((Math.round((Date.parse(s)-Date.parse('1945-08-17'))/864e5)%5)+5)%5];
+const uid=()=>Math.random().toString(36).slice(2,9);
+const byTime=(a,b)=>(a.time||'99').localeCompare(b.time||'99');
+
+function seed(){
+  const t=iso(new Date());
+  const W={1:'Yoga|Puput;IELTS|Puput|10:00;Adam les|Adam|19:00;Vit. D3 + Ever E|Puput',
+    2:'Yasin|Puput;Hanum les|Hanum|08:00;IELTS|Puput|10:00;Double Cleansing & Tretinoin|Puput',
+    3:'Ratib|Puput;IELTS|Puput|10:00;France|Puput|18:00',
+    4:'Gaji Mingguan Bibi|Rumah;Tiket Kereta|Puput;Double Cleansing & Tretinoin|Puput',
+    5:'Full Ngajar Pagi-Malam|Puput|08:00;Kahfi|Puput',
+    6:'Hanum NSC|Hanum|11:00;Konten Butik & Review|Puput;Double Cleansing & Tretinoin|Puput',
+    0:'Bimbingan Skripsi/PKL/Karil|Puput;Feedback UT|Puput;Ganti sprei & mukena|Rumah'};
+  const item=(name,cat,extra)=>({id:uid(),name,cat,time:'',...extra});
+  return {
+    weekly:Object.entries(W).flatMap(([day,s])=>s.split(';').map(x=>{const [name,cat,time='']=x.split('|');return item(name,cat,{time,day:+day})})),
+    monthly:[item('Bayar Tagihan Bulanan & PDAM','Rumah',{date:1}),item('Cek stok kain butik','Puput',{date:15})],
+    special:[item('Pesan pijat','Puput',{date:shift(t,2)}),item('Kondangan Ida','Puput',{date:shift(t,6)})],
+    daily:[item('Balas chat klien kebaya','Puput',{date:shift(t,-1)}),item('Beli galon air','Rumah',{date:t}),item('Servis motor','Mas Sandhi',{date:t})],
+    status:{}
+  };
+}
+const KEY='planner-v1';
+const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.weekly)return v}catch(e){}return seed()};
+
+const Dot=({c})=>h`<span className="inline-block w-2.5 h-2.5 rounded-full shrink-0" style=${{background:CAT[c]}}/>`;
+const Badge=({c})=>h`<span className="inline-flex items-center gap-1.5 text-xs text-[var(--mute)]"><${Dot} c=${c}/>${c}</span>`;
+function Del({onYes,label='Hapus'}){
+  const [ask,set]=useState(false);
+  return h`<button className="text-xs px-2 py-2 text-[var(--mute)]" onBlur=${()=>set(false)} onClick=${()=>{if(ask){set(false);onYes()}else set(true)}}>${ask?'Yakin?':label}</button>`;
+}
+const btn="rounded-xl px-3 py-2 text-sm border border-[var(--line)] bg-[var(--card)]";
+const primary="rounded-xl px-4 py-2 text-sm font-bold bg-[var(--sage)] text-[var(--on)]";
+
+function Form({init,kind,onSave,onCancel}){
+  const blank={name:'',cat:'Puput',time:'',day:1,date:1,...init};
+  const [f,set]=useState(blank);
+  const up=k=>e=>set({...f,[k]:e.target.value});
+  const submit=e=>{e.preventDefault();const date=Math.min(31,Math.max(1,+f.date||1));
+    if(!f.name.trim())return;
+    onSave({...f,name:f.name.trim(),...(kind==='week'?{day:+f.day}:{}),...(kind==='month'?{date}:{})});set(blank)};
+  return h`<form onSubmit=${submit} className="flex flex-wrap gap-2 p-3 rounded-2xl border border-dashed border-[var(--line)]">
+    <input className="basis-full" placeholder="Nama tugas / agenda" aria-label="Nama" value=${f.name} onChange=${up('name')}/>
+    <select aria-label="Kategori" className="flex-1" value=${f.cat} onChange=${up('cat')}>${Object.keys(CAT).map(c=>h`<option key=${c}>${c}</option>`)}</select>
+    <input type="time" aria-label="Jam (opsional)" title="Jam (opsional)" className="flex-1" value=${f.time} onChange=${up('time')}/>
+    ${kind==='week'&&h`<select aria-label="Hari" value=${f.day} onChange=${up('day')}>${ORDER.map(d=>h`<option key=${d} value=${d}>${DAYS[d]}</option>`)}</select>`}
+    ${kind==='month'&&h`<label className="flex items-center gap-2 text-sm">Tgl <input type="number" min="1" max="31" className="w-20" value=${f.date} onChange=${up('date')}/></label>`}
+    <button className=${primary}>${init&&init.id?'Simpan':'Tambah'}</button>
+    ${onCancel&&h`<button type="button" className=${btn} onClick=${onCancel}>Batal</button>`}
+  </form>`;
+}
+
+/* baris template: tampil, edit, hapus */
+function Row({it,kind,save,remove,prefix}){
+  const [edit,set]=useState(false);
+  if(edit)return h`<li><${Form} init=${it} kind=${kind} onCancel=${()=>set(false)} onSave=${v=>{save(v);set(false)}}/></li>`;
+  return h`<li className="flex items-center gap-3 py-1.5">
+    <${Dot} c=${it.cat}/><div className="flex-1 min-w-0 break-words">${prefix}${it.name}<div className="text-xs text-[var(--mute)]">${it.cat}, ${it.time||'jam bebas'}</div></div>
+    <button className="text-xs px-2 py-2 font-bold text-[var(--sage)]" onClick=${()=>set(true)}>Edit</button><${Del} onYes=${remove}/></li>`;
+}
+const Card=({title,children})=>h`<section className="rounded-2xl bg-[var(--card)] border border-[var(--line)] p-4"><h2 className="text-lg mb-2">${title}</h2>${children}</section>`;
+const Empty=({t})=>h`<p className="text-sm text-[var(--mute)] py-1">${t}</p>`;
+
+function App(){
+  const [data,setData]=useState(load), [tab,setTab]=useState('Daily');
+  const [today,setToday]=useState(iso(new Date())), [date,setDate]=useState(today);
+  const [month,setMonth]=useState(today.slice(0,7)), [pick,setPick]=useState(today), [fail,setFail]=useState(false);
+  useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){setFail(true)}},[data]);
+  useEffect(()=>{const i=setInterval(()=>setToday(iso(new Date())),30000);return()=>clearInterval(i)},[]);
+  const add=(k,v)=>setData(d=>({...d,[k]:[...d[k],{...v,id:uid()}]}));
+  const save=(k,v)=>setData(d=>({...d,[k]:d[k].map(x=>x.id===v.id?v:x)}));
+  const remove=(k,id)=>setData(d=>({...d,[k]:d[k].filter(x=>x.id!==id)}));
+  const mark=(key,v)=>setData(d=>{const s={...d.status};v?s[key]=v:delete s[key];return{...d,status:s}});
+
+  const dt=parse(date);
+  const routine=[...data.weekly.filter(x=>x.day===dt.getDay()).map(x=>({...x,src:'Mingguan'})),
+    ...data.monthly.filter(x=>+x.date===dt.getDate()).map(x=>({...x,src:'Bulanan'})),
+    ...data.special.filter(x=>x.date===date).map(x=>({...x,src:'Kalender'}))]
+    .map(x=>({...x,key:date+'|'+x.id,state:data.status[date+'|'+x.id]}));
+  const own=data.daily.map(x=>{const show=x.doneOn||(x.date<today?today:x.date);
+    return{...x,show,state:x.doneOn?'done':undefined,late:show>x.date}}).filter(x=>x.show===date);
+  const all=[...routine,...own].filter(x=>x.state!=='skip').sort(byTime);
+  const skipped=routine.filter(x=>x.state==='skip');
+  const open=all.filter(x=>x.state!=='done'), done=all.filter(x=>x.state==='done');
+  const toggle=x=>x.src?mark(x.key,x.state==='done'?null:'done'):save('daily',{id:x.id,name:x.name,cat:x.cat,time:x.time,date:x.date,...(x.doneOn?{}:{doneOn:date})});
+  const task=x=>h`<li key=${x.key||x.id} className="flex items-center gap-3 py-1">
+    <input type="checkbox" className="w-5 h-5 accent-[var(--sage)]" aria-label=${'Selesai: '+x.name} checked=${x.state==='done'} onChange=${()=>toggle(x)}/>
+    ${x.time&&h`<b className="text-sm tabular-nums">${x.time}</b>`}
+    <div className="flex-1 min-w-0 break-words"><div className=${x.state==='done'?'line-through text-[var(--mute)]':''}>${x.name}</div>
+      <div className="flex flex-wrap gap-2 items-center"><${Badge} c=${x.cat}/>${x.late&&h`<span className="text-xs rounded-full px-2 border border-[var(--line)]">Dari kemarin</span>`}</div></div>
+    ${x.src?h`<button className="text-xs p-2 text-[var(--mute)]" title="Hanya untuk tanggal ini" onClick=${()=>mark(x.key,'skip')}>Lewati</button>`
+      :h`<${Del} onYes=${()=>remove('daily',x.id)}/>`}
+  </li>`;
+  const list=(arr,empty)=>arr.length?h`<ul>${arr.map(task)}</ul>`:h`<${Empty} t=${empty}/>`;
+
+  const [y,m]=month.split('-').map(Number);
+  const lead=(new Date(y,m-1,1).getDay()+6)%7, len=new Date(y,m,0).getDate();
+  const move=n=>{const d=iso(new Date(y,m-1+n,1));setMonth(d.slice(0,7));setPick(d)};
+  const picked=data.special.filter(x=>x.date===pick).sort(byTime);
+
+  return h`<main className="max-w-2xl mx-auto px-4 pb-10">
+    <h1 className="text-2xl sm:text-3xl pt-5 pb-3">My Daily, Weekly & Monthly Planner</h1>
+    <nav className="sticky z-10 py-2 bg-[var(--bg)] grid grid-cols-3 gap-2" style=${{top:'env(safe-area-inset-top,0px)'}}>
+      ${['Daily','Weekly','Monthly'].map(t=>h`<button key=${t} aria-pressed=${tab===t} className=${tab===t?primary:btn} onClick=${()=>setTab(t)}>${t}</button>`)}
+    </nav>
+    ${fail&&h`<p className="text-sm py-2">Browser ini menolak penyimpanan, jadi perubahan hilang saat halaman ditutup.</p>`}
+    <div className="space-y-4 mt-3">
+    ${tab==='Daily'&&h`<div className="space-y-4">
+      <div><h2 className="text-xl">${fmt(date)}</h2><p className="text-sm text-[var(--mute)]">${pasaran(date)}${date===today?', hari ini':''}</p>
+        <div className="flex flex-wrap gap-2 mt-2">
+          <button className=${btn} onClick=${()=>setDate(shift(date,-1))} aria-label="Hari sebelumnya">‹ Sebelumnya</button>
+          <button className=${btn} onClick=${()=>setDate(today)}>Hari Ini</button>
+          <button className=${btn} onClick=${()=>setDate(shift(date,1))} aria-label="Hari berikutnya">Berikutnya ›</button>
+          <input type="date" aria-label="Pilih tanggal" value=${date} onChange=${e=>e.target.value&&setDate(e.target.value)}/>
+        </div></div>
+      <${Card} title="Jadwal Terjadwal (Pakai Jam)">${list(open.filter(x=>x.time),'Belum ada agenda berjam.')}<//>
+      <${Card} title="To-Do Jam Bebas">${list(open.filter(x=>!x.time),'Tidak ada to-do tersisa.')}<//>
+      <${Form} key=${date} onSave=${v=>add('daily',{name:v.name,cat:v.cat,time:v.time,date})}/>
+      <${Card} title="Selesai Hari Ini">${list(done,'Belum ada yang dicentang.')}<//>
+      ${skipped.length>0&&h`<button className="text-sm underline" onClick=${()=>skipped.forEach(x=>mark(x.key))}>Tampilkan lagi ${skipped.length} agenda yang dilewati</button>`}
+    </div>`}
+    ${tab==='Weekly'&&h`<div className="space-y-4">
+      <${Form} kind="week" onSave=${v=>add('weekly',v)}/>
+      ${ORDER.map(d=>{const items=data.weekly.filter(x=>x.day===d).sort(byTime);return h`<${Card} key=${d} title=${DAYS[d]}>
+        <ul>${items.map(x=>h`<${Row} key=${x.id} it=${x} kind="week" save=${v=>save('weekly',v)} remove=${()=>remove('weekly',x.id)}/>`)}</ul>
+        ${!items.length&&h`<${Empty} t="Kosong."/>`}<//>`})}
+    </div>`}
+    ${tab==='Monthly'&&h`<div className="space-y-4">
+      <${Card} title="Rutin Tanggal Tetap"><ul>${[...data.monthly].sort((a,b)=>a.date-b.date).map(x=>h`<${Row} key=${x.id} it=${x} kind="month" prefix=${`Tgl ${x.date}: `} save=${v=>save('monthly',v)} remove=${()=>remove('monthly',x.id)}/>`)}</ul>
+        <${Form} kind="month" onSave=${v=>add('monthly',v)}/><//>
+      <${Card} title="Kalender Neton & Agenda Khusus">
+        <div className="flex items-center justify-between mb-2"><button className=${btn} aria-label="Bulan sebelumnya" onClick=${()=>move(-1)}>‹</button>
+          <b>${fmt(month+'-01',{month:'long',year:'numeric'})}</b><button className=${btn} aria-label="Bulan berikutnya" onClick=${()=>move(1)}>›</button></div>
+        <div className="grid grid-cols-7 gap-1 text-center">
+          ${ORDER.map(d=>h`<div key=${d} className="text-xs text-[var(--mute)]">${DAYS[d].slice(0,3)}</div>`)}
+          ${Array.from({length:lead},(_,i)=>h`<div key=${'x'+i}/>`)}
+          ${Array.from({length:len},(_,i)=>{const s=`${month}-${String(i+1).padStart(2,'0')}`;const marks=data.special.filter(x=>x.date===s);
+            return h`<button key=${s} aria-pressed=${pick===s} onClick=${()=>setPick(s)} className=${'rounded-lg py-1 min-h-[54px] border '+(pick===s?'border-[var(--sage)] border-2':'border-[var(--line)]')}>
+              <div className=${'text-sm '+(s===today?'font-bold underline':'')}>${i+1}</div><div className="text-[10px] text-[var(--mute)]">${pasaran(s)}</div>
+              <div className="flex justify-center gap-0.5 h-2">${marks.slice(0,4).map(x=>h`<span key=${x.id} className="w-1.5 h-1.5 rounded-full" style=${{background:CAT[x.cat]}}/>`)}</div></button>`})}
+        </div>
+        <h2 className="mt-4">${fmt(pick)}, ${pasaran(pick)}</h2>
+        <div className="flex flex-wrap gap-2 my-2">${[['Adam','Adam'],['Hanum','Hanum'],['Mas Sandhi','Mas Sandhi'],['Ibu','Puput'],['Bapak','Puput']].map(([who,cat])=>{
+          const name='Puasa Neton '+who, has=picked.some(x=>x.name===name);
+          return h`<button key=${who} disabled=${has} className=${btn+' flex items-center gap-2 disabled:opacity-50'} onClick=${()=>add('special',{name,cat,time:'',date:pick})}><${Dot} c=${cat}/>${has?'✓':'+'} ${name}</button>`})}</div>
+        <ul className="mb-2">${picked.map(x=>h`<${Row} key=${x.id} it=${x} save=${v=>save('special',v)} remove=${()=>remove('special',x.id)}/>`)}</ul>
+        <${Form} key=${pick} onSave=${v=>add('special',{name:v.name,cat:v.cat,time:v.time,date:pick})}/>
+        <button className="text-sm underline mt-3" onClick=${()=>{setDate(pick);setTab('Daily')}}>Buka tanggal ini di Daily</button>
+      <//>
+    </div>`}
+    </div>
+  </main>`;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h`<${App}/>`);
+</script>
+</body>
+</html>
